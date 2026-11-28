@@ -39,3 +39,15 @@ O código que faz tudo isso é o bloco `PDW`, repetido em `gsync.js`, nos `sync.
 ## Desligar depois
 
 Desmarque a opção no Workspace. Os apps voltam para a área privada; cada aparelho reenvia o que tem na próxima sincronização, e a pasta visível continua no Drive como estava.
+
+## Modos (Pessoal, Trabalho, Estudo)
+
+O Workspace tem três modos com os mesmos apps e dados separados (veja `modo.js`). Cada modo tem os seus arquivos na pasta:
+
+| Modo | Dados | Caixa de entrada |
+| --- | --- | --- |
+| Pessoal (os dados que já existiam) | `kanban-sync.json` | `kanban-claude.json` |
+| Trabalho | `kanban-trabalho-sync.json` | `kanban-trabalho-claude.json` |
+| Estudo | `kanban-estudo-sync.json` | `kanban-estudo-claude.json` |
+
+O `workspace-sync.json` é um só para os três modos.
