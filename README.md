@@ -19,6 +19,29 @@ Todos os meus apps num lugar só: https://joaogabrielmontinirossi-sys.github.io/
 
 É um único arquivo, `index.html`, sem etapa de build.
 
+## Como pegar o ID do cliente OAuth do Google
+
+Para sincronizar pela conta Google, o Google exige um **ID do cliente OAuth**. É de graça, você cria uma vez só, e o mesmo ID serve para o Workspace e para todos os apps.
+
+1. **Crie um projeto.** Abra [console.cloud.google.com/projectcreate](https://console.cloud.google.com/projectcreate), dê um nome (por exemplo, "Meus apps") e clique em **Criar**. Confira, no topo da página, se o projeto novo está selecionado.
+2. **Ative as APIs.** Vá em **APIs e serviços › Biblioteca**, procure **Google Drive API** e clique em **Ativar**. Se for usar o Alvorada com a Agenda, ative também a **Google Calendar API**.
+3. **Configure a tela de permissão.** Em **APIs e serviços › Tela de permissão OAuth** (ou **Google Auth Platform**), escolha o tipo **Externo**, preencha o nome do app e o seu e-mail e salve. Em **Público-alvo › Usuários de teste**, clique em **Add users** e adicione o seu próprio e-mail. Deixe o app em **Teste**: assim não precisa de verificação do Google.
+4. **Crie o ID.** Em **APIs e serviços › Credenciais**, clique em **Criar credenciais › ID do cliente OAuth**:
+   - Tipo de aplicativo: **Aplicativo da Web**.
+   - Em **Origens JavaScript autorizadas**, clique em **Adicionar URI** e coloque exatamente `https://joaogabrielmontinirossi-sys.github.io` (sem barra e sem nada depois).
+   - Se usar os programas de Windows (`.exe`), adicione também as origens deles: `http://localhost:47897` (Kanban), `http://localhost:47893` (Blocos), `http://localhost:47894` (Blocos 2), `http://localhost:47895` (Blocos 3), `http://localhost:47896` (Blocos Sem Fim), `http://localhost:47877` (Frondosa) e `http://localhost:47841` (Alvorada).
+   - Deixe **URIs de redirecionamento** em branco e clique em **Criar**.
+5. **Copie o ID.** Aparece uma janela com o **ID do cliente**, algo como `123456789012-abc123def456.apps.googleusercontent.com`. Copie só ele; a "chave secreta" não é usada.
+6. **Cole no Workspace.** Abra o Workspace, clique em **Sincronização**, cole o ID no campo **ID do cliente OAuth do Google** e clique em **Conectar e sincronizar tudo**. Na janela do Google, escolha a sua conta e permita o acesso.
+
+Dicas:
+
+- **"Google hasn't verified this app" / "O Google não verificou este app":** é normal, porque o app é seu. Clique em **Avançado › Acessar (nome do app)**.
+- **Erro `origin_mismatch` ou "Não é possível fazer login":** a origem do passo 4 está diferente. Ela tem que ser exatamente `https://joaogabrielmontinirossi-sys.github.io`, sem `/workspace` no fim. Mudanças no Google podem levar alguns minutos para valer.
+- **Erro `access_denied`:** o seu e-mail não está em **Usuários de teste** (passo 3).
+- **Em outro aparelho:** não precisa criar outro ID. Basta colar o mesmo ID no Workspace de lá.
+- **Pasta visível no Drive (para o Claude):** a opção usa a permissão de ver arquivos do Drive. Com o app em **Teste**, ela funciona sem verificação.
+
 ## Os apps
 
 <table>
