@@ -1,4 +1,6 @@
-# Pepsi Doidão Workspace
+<p align="center"><a href="https://joaogabrielmontinirossi-sys.github.io/workspace/"><img src="docs/logo.jpg" width="160" alt="Logo do Pepsi Doidão"></a></p>
+
+<h1 align="center">Pepsi Doidão Workspace</h1>
 
 Todos os meus apps num lugar só: https://joaogabrielmontinirossi-sys.github.io/workspace/
 
