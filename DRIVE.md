@@ -1,6 +1,8 @@
 # Pasta "Pepsi Doidão Workspace" no Google Drive
 
-Os apps sincronizam pela conta Google gravando um arquivo por app em **Meu Drive / Pepsi Doidão Workspace**:
+**Opcional e desligado por padrão.** Sem ligar nada, os apps continuam como sempre: cada um guarda o seu arquivo na área privada do app no Drive e pede só a permissão `drive.appdata`.
+
+Ligando **Pasta visível no Drive** na seção de sincronização do Workspace (vale para todos os apps daquele navegador, e precisa reconectar a conta), os apps sincronizam gravando um arquivo por app em **Meu Drive / Pepsi Doidão Workspace**:
 
 | Arquivo | Quem grava | Para quê |
 | --- | --- | --- |
@@ -17,7 +19,7 @@ Até esta mudança, os arquivos ficavam na **área privada do app** no Drive (`a
 - Enquanto a conexão for a antiga (sem a permissão nova), tudo continua como antes, na área privada.
 - Os anexos do Alvorada (`f-…`) continuam na área privada.
 
-## Permissões pedidas ao Google
+## Permissões pedidas ao Google (só com a opção ligada)
 
 - `drive.appdata`: a área privada antiga (para migrar e para a cópia de segurança).
 - `drive.file`: criar e editar só os arquivos que os próprios apps criaram (a pasta e os `-sync.json`).
@@ -33,3 +35,7 @@ Se a tela do Google avisar que o app não é verificado, é porque o cliente OAu
 - Um registro mais novo no app nunca é sobrescrito por um mais velho da caixa.
 
 O código que faz tudo isso é o bloco `PDW`, repetido em `gsync.js`, nos `sync.js` dos apps e no `index.html` do Workspace.
+
+## Desligar depois
+
+Desmarque a opção no Workspace. Os apps voltam para a área privada; cada aparelho reenvia o que tem na próxima sincronização, e a pasta visível continua no Drive como estava.
