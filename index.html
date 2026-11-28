@@ -251,6 +251,21 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
     </div>
   </section>
 
+  <section class="sync" id="mig-sec" style="padding:14px 16px;gap:10px">
+    <div class="sec-head"><h2>Migrar entre modos</h2></div>
+    <p class="hint">Leva os dados dos apps de um modo para outro: o que está neste aparelho e o arquivo de cada app no Google Drive. Se o destino já tiver dados, eles viram uma cópia de segurança no Drive (“…-antes-da-migracao-…”) antes de serem substituídos. Nos outros aparelhos, abra o Workspace primeiro: ele repete a migração lá.</p>
+    <div class="row" style="align-items:flex-end">
+      <label class="fld" style="flex:0 1 160px">De <select id="mig-from" class="sort"><option value="pessoal">Pessoal</option><option value="trabalho">Trabalho</option><option value="estudo">Estudo</option></select></label>
+      <label class="fld" style="flex:0 1 160px">Para <select id="mig-to" class="sort"><option value="pessoal">Pessoal</option><option value="trabalho" selected>Trabalho</option><option value="estudo">Estudo</option></select></label>
+      <label class="fld" style="flex:0 1 220px">Como <select id="mig-how" class="sort"><option value="move">Mover (sai da origem)</option><option value="copy">Copiar (fica nos dois)</option></select></label>
+    </div>
+    <div class="chips" id="mig-apps" role="group" aria-label="Apps para migrar"></div>
+    <div class="row">
+      <button class="btn" id="mig-go" type="button">Migrar</button>
+    </div>
+    <div class="msg" id="mig-msg" role="status" style="white-space:pre-line"></div>
+  </section>
+
   <div class="tools">
     <label class="search"><input id="q" type="search" placeholder="Buscar um app, ou uma nota, tarefa ou cartão de qualquer app" autocomplete="off" aria-label="Buscar apps e itens"><kbd aria-hidden="true">/</kbd></label>
     <select id="sort" class="sort" aria-label="Ordenar">
@@ -443,7 +458,7 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
   /* ---------- estado ---------- */
   var P = (function () {
     var p = lsGet('workspace-v1') || {};
-    return { favs: p.favs && typeof p.favs === 'object' ? p.favs : {}, opens: p.opens && typeof p.opens === 'object' ? p.opens : {}, links: p.links && typeof p.links === 'object' ? p.links : {}, bridges: p.bridges && typeof p.bridges === 'object' ? p.bridges : {}, bridgeAll: p.bridgeAll && typeof p.bridgeAll === 'object' ? p.bridgeAll : { on: false, mod: 0 }, gClient: typeof p.gClient === 'string' ? p.gClient : '', gWas: !!p.gWas };
+    return { favs: p.favs && typeof p.favs === 'object' ? p.favs : {}, opens: p.opens && typeof p.opens === 'object' ? p.opens : {}, links: p.links && typeof p.links === 'object' ? p.links : {}, bridges: p.bridges && typeof p.bridges === 'object' ? p.bridges : {}, bridgeAll: p.bridgeAll && typeof p.bridgeAll === 'object' ? p.bridgeAll : { on: false, mod: 0 }, gClient: typeof p.gClient === 'string' ? p.gClient : '', gWas: !!p.gWas, migs: p.migs && typeof p.migs === 'object' ? p.migs : {} };
   })();
   var cache = lsGet('workspace-apps') || {};
   var apps = Array.isArray(cache.apps) ? cache.apps : [], listAt = cache.at || 0, loaded = apps.length > 0, listErr = '';
@@ -702,7 +717,7 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
     if (!r.ok && r.status !== 404) { var msg = 'O Google respondeu ' + r.status; try { msg = (await r.json()).error.message || msg; } catch (e) {} throw new Error(msg); }
     return r;
   }
-  function payload() { return { app: 'workspace', v: 1, at: Date.now(), favs: P.favs, opens: P.opens, links: P.links, bridges: P.bridges, bridgeAll: P.bridgeAll }; }
+  function payload() { return { app: 'workspace', v: 1, at: Date.now(), favs: P.favs, opens: P.opens, links: P.links, bridges: P.bridges, bridgeAll: P.bridgeAll, migs: P.migs }; }
   function print(p) { return JSON.stringify([Object.keys(p.favs || {}).sort().map(function (k) { return [k, p.favs[k].on ? 1 : 0, p.favs[k].mod || 0]; }), Object.keys(p.opens || {}).sort().map(function (k) { return [k, p.opens[k].n || 0, p.opens[k].t || 0]; }), Object.keys(p.links || {}).sort().map(function (k) { return [k, p.links[k].on ? 1 : 0, p.links[k].mod || 0]; }), Object.keys(p.bridges || {}).sort().map(function (k) { return [k, p.bridges[k].on ? 1 : 0, p.bridges[k].mod || 0]; }), p.bridgeAll ? [p.bridgeAll.on ? 1 : 0, p.bridgeAll.mod || 0] : 0]); }
   function label(v) { v = v && typeof v === 'object' ? v : {}; return { t: String(v.t || '').slice(0, 160), app: String(v.app || ''), k: String(v.k || '') }; }
   function merge(r) {
@@ -713,6 +728,7 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
     for (k in r.links || {}) { var x = r.links[k]; if (x && typeof x === 'object' && typeof x.a === 'string' && typeof x.b === 'string' && (!P.links[k] || (Number(x.mod) || 0) > (P.links[k].mod || 0))) { P.links[k] = { a: x.a, b: x.b, la: label(x.la), lb: label(x.lb), on: !!x.on, mod: Number(x.mod) || 0 }; if (x.mirror && typeof x.mirror === 'object') P.links[k].mirror = { from: String(x.mirror.from || ''), to: String(x.mirror.to || '') }; changed = true; } }
     for (k in r.bridges || {}) { var bg = r.bridges[k]; if (bg && typeof bg === 'object' && (!P.bridges[k] || (Number(bg.mod) || 0) > (P.bridges[k].mod || 0))) { P.bridges[k] = { on: !!bg.on, mod: Number(bg.mod) || 0 }; changed = true; } }
     if (r.bridgeAll && typeof r.bridgeAll === 'object' && (Number(r.bridgeAll.mod) || 0) > (P.bridgeAll.mod || 0)) { P.bridgeAll = { on: !!r.bridgeAll.on, mod: Number(r.bridgeAll.mod) || 0 }; changed = true; }
+    for (k in r.migs || {}) { var mg = r.migs[k]; if (!P.migs[k] && mg && typeof mg === 'object' && Array.isArray(mg.apps)) { P.migs[k] = mg; changed = true; setTimeout(migPending, 0); } }
     if (changed) { lsSet('workspace-v1', P); renderLinks(); renderBridge(); }
     return changed;
   }
@@ -1119,6 +1135,166 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
   });
 
   /* ---------- partida ---------- */
+  /* ---------- migração entre modos ----------
+     Por app: (1) Drive: o arquivo do destino, se existir, vira cópia de segurança; o da origem é renomeado (mover) ou copiado (copiar).
+     (2) Este aparelho: localStorage e IndexedDB do app são copiados da origem para o destino e, ao mover, apagados da origem.
+     A migração fica registrada em P.migs (sincroniza), e o Workspace dos outros aparelhos repete a parte (2) ao abrir. */
+  var MIG = {
+    'kanban': { ls: ['kanban-'] }, 'blocos': { ls: ['blocos-v1'] }, 'blocos2': { ls: ['blocos2-'] }, 'blocos3': { ls: ['blocos3-'] },
+    'blocos-sem-fim': { ls: ['blocos-sem-fim-', 'blocos-ajuda'] }, 'orbita': { ls: ['orbita-'] },
+    'frondosa': { ls: ['frondosa-'], idb: 'frondosa' }, 'alvorada.jgmrossi': { ls: ['alvorada-'], idb: 'alvorada', file: 'alvorada-sync.json' },
+    'capynote': { ls: ['capynote-'], idb: 'capynote' }, 'folhear': { ls: ['folhear-'], idb: 'folhear' }, 'prisma': { ls: ['prisma-'], idb: 'prisma' },
+    'lousa': { ls: ['lousa-'], idb: 'lousa' }, 'ishikawa': { ls: ['ishikawa-'], idb: 'ishikawa' }
+  };
+  var MLABEL = { pessoal: 'Pessoal', trabalho: 'Trabalho', estudo: 'Estudo' };
+  function migFile(id) { return (MIG[id].file) || (GSYNC[id] && GSYNC[id].file) || id + '-sync.json'; }
+  function migLsKeys(id, m) {
+    var W = window.WSModo, pre = m === 'pessoal' ? '' : 'm~' + m + '~';
+    return W.raw.keys().filter(function (k) {
+      if (pre ? k.indexOf(pre) !== 0 : /^m~/.test(k)) return false;
+      var b = pre ? k.slice(pre.length) : k;
+      if (W.shared(b) || /^pdw-inbox-/.test(b)) return false;
+      return MIG[id].ls.some(function (p) { return b.indexOf(p) === 0 && (p !== 'blocos-v1' || /^blocos-v1(-|$)/.test(b)); });
+    }).map(function (k) { return pre ? k.slice(pre.length) : k; });
+  }
+  function req(r) { return new Promise(function (res, rej) { r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); }
+  /* copia um banco inteiro (estrutura e registros); devolve quantos registros */
+  async function idbCopy(fromName, toName) {
+    var W = window.WSModo, src = await req(W.raw.open(fromName)), n = 0;
+    try {
+      var stores = Array.prototype.slice.call(src.objectStoreNames);
+      if (!stores.length) return 0;
+      var meta = [], data = {}, tx = src.transaction(stores, 'readonly');
+      for (var i = 0; i < stores.length; i++) {
+        var os = tx.objectStore(stores[i]);
+        meta.push({ name: os.name, keyPath: os.keyPath, autoIncrement: os.autoIncrement, idx: Array.prototype.map.call(os.indexNames, function (x) { var ix = os.index(x); return { name: ix.name, keyPath: ix.keyPath, unique: ix.unique, multiEntry: ix.multiEntry }; }) });
+        data[os.name] = { keys: await req(os.getAllKeys()), vals: await req(os.getAll()) };
+      }
+      var version = src.version;
+      await req(W.raw.drop(toName));
+      var dst = W.raw.open(toName, version);
+      dst.onupgradeneeded = function () { var db = dst.result; meta.forEach(function (m) { var o = db.createObjectStore(m.name, { keyPath: m.keyPath, autoIncrement: m.autoIncrement }); m.idx.forEach(function (x) { o.createIndex(x.name, x.keyPath, { unique: x.unique, multiEntry: x.multiEntry }); }); }); };
+      var db = await req(dst);
+      await new Promise(function (res, rej) {
+        var t = db.transaction(stores, 'readwrite');
+        meta.forEach(function (m) { var o = t.objectStore(m.name), d = data[m.name]; d.vals.forEach(function (v, k) { if (m.keyPath != null) o.put(v); else o.put(v, d.keys[k]); n++; }); });
+        t.oncomplete = res; t.onerror = function () { rej(t.error); }; t.onabort = function () { rej(t.error || new Error('cancelado')); };
+      });
+      db.close();
+    } finally { src.close(); }
+    return n;
+  }
+  async function idbHas(name) {
+    var all = await window.WSModo.raw.list();
+    return all ? all.some(function (d) { return d.name === name; }) : true;
+  }
+  /* parte (2): este aparelho */
+  async function migLocal(id, from, to, move, onlyIfEmpty) {
+    var W = window.WSModo, c = MIG[id], did = 0;
+    var dstKeys = migLsKeys(id, to);
+    // nos outros aparelhos (onlyIfEmpty) só mexe onde o destino ainda está vazio: na dúvida, a origem fica como está
+    if (!(onlyIfEmpty && dstKeys.length)) {
+      var keys = migLsKeys(id, from);
+      if (keys.length) { dstKeys.forEach(function (k) { W.raw.del(W.lsName(k, to)); }); keys.forEach(function (k) { W.raw.set(W.lsName(k, to), W.raw.get(W.lsName(k, from))); if (move) W.raw.del(W.lsName(k, from)); did++; }); }
+    }
+    if (c.idb && window.indexedDB) {
+      var fromDb = W.idbName(c.idb, from), toDb = W.idbName(c.idb, to);
+      if (await idbHas(fromDb) && !(onlyIfEmpty && await idbHas(toDb))) {
+        did += await idbCopy(fromDb, toDb);
+        if (move) await req(W.raw.drop(fromDb));
+      }
+    }
+    return did;
+  }
+  /* parte (1): Drive. Nada local é mexido se esta parte falhar. */
+  async function migDrive(id, from, to, move, stamp) {
+    var W = window.WSModo, base = migFile(id), src = W.fileFor(base, from), dst = W.fileFor(base, to), out = [];
+    async function findVisible(name) { if (!PDW.isOn()) return []; try { return await PDW.list(gfetch, "appProperties has { key='pdw' and value='" + name + "' } and trashed=false"); } catch (e) { if (PDW.noScope(e)) return []; throw e; } }
+    async function findPrivate(name) { var j = await (await gfetch('drive/v3/files?spaces=appDataFolder&q=' + encodeURIComponent("name='" + name + "'") + '&fields=files(id,name)')).json(); return j.files || []; }
+    function patch(fid, body) { return gfetch('drive/v3/files/' + fid, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+    var backupName = dst.replace(/\.json$/, '-antes-da-migracao-' + stamp + '.json');
+    for (var where of ['visible', 'private']) {
+      var srcF = where === 'visible' ? await findVisible(src) : await findPrivate(src);
+      if (!srcF.length) continue;
+      var dstF = where === 'visible' ? await findVisible(dst) : await findPrivate(dst);
+      for (var d of dstF) { await patch(d.id, where === 'visible' ? { name: backupName, appProperties: { pdw: null } } : { name: backupName }); out.push('cópia de segurança: ' + backupName); }
+      if (move) { await patch(srcF[0].id, where === 'visible' ? { name: dst, appProperties: { pdw: dst } } : { name: dst }); }
+      else {
+        var text = await (await gfetch('drive/v3/files/' + srcF[0].id + '?alt=media')).text();
+        var parent = where === 'visible' ? (await PDW.locate(gfetch, 'workspace-sync.json')).parent : 'appDataFolder';
+        var form = new FormData(), meta = { name: dst, parents: [parent] }; if (where === 'visible') meta.appProperties = { pdw: dst };
+        form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' })); form.append('file', new Blob([text], { type: 'application/json' }));
+        await gfetch('upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body: form });
+      }
+    }
+    return out;
+  }
+  var migBusy = false;
+  function migDone() { var d = lsGet('workspace-migs-done'); return d && typeof d === 'object' ? d : {}; }
+  async function migRun(from, to, move, ids) {
+    if (migBusy) return; migBusy = true;
+    var msg = $('mig-msg'), lines = [], stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
+    try {
+      if (!gOn() && P.gWas) throw new Error('A conta Google não está conectada agora. Reconecte em “Sincronização” antes de migrar, para o Drive ir junto.');
+      // fecha os apps abertos: nenhum pode gravar no meio
+      open.slice().forEach(function (id) { try { frames[id].remove(); } catch (e) {} delete frames[id]; }); open.length = 0; active = null; show();
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i], a = byId(id), name = a ? a.title : id;
+        msg.textContent = 'Migrando ' + name + '… (' + (i + 1) + ' de ' + ids.length + ')';
+        try {
+          var notes = gOn() ? await migDrive(id, from, to, move, stamp) : [];
+          var n = await migLocal(id, from, to, move, false);
+          lines.push('✓ ' + name + (n ? '' : ' (nada neste aparelho)') + (notes.length ? ' · ' + notes.join(', ') : ''));
+        } catch (e) { lines.push('✗ ' + name + ': ' + (e.message || e) + ' (nada foi apagado)'); }
+      }
+      if (ids.length === Object.keys(MIG).length) { // tudo: leva também os vínculos entre apps (ws-…)
+        var W = window.WSModo;
+        W.raw.keys().forEach(function (k) {
+          var pre = from === 'pessoal' ? '' : 'm~' + from + '~', b = pre ? (k.indexOf(pre) === 0 ? k.slice(pre.length) : null) : (/^m~/.test(k) ? null : k);
+          if (b && /^ws-/.test(b) && b !== 'ws-modo') { W.raw.set(W.lsName(b, to), W.raw.get(k)); if (move) W.raw.del(k); }
+        });
+      }
+      var mid = 'm' + Date.now().toString(36);
+      P.migs[mid] = { from: from, to: to, move: !!move, apps: ids, at: Date.now() };
+      var done = migDone(); done[mid] = 1; lsSet('workspace-migs-done', done);
+      lsSet('workspace-v1', P); await driveSync();
+      lines.push('', 'Pronto. Abrindo o modo ' + MLABEL[to] + '…');
+      msg.textContent = lines.join('\n');
+      setTimeout(function () { window.WSModo.set(to); location.replace(location.pathname + location.search); }, 2500);
+    } catch (e) { msg.textContent = lines.concat([e.message || String(e)]).join('\n'); }
+    migBusy = false;
+  }
+  /* outro aparelho fez uma migração: repete aqui a parte local (o Drive já foi) */
+  async function migPending() {
+    var done = migDone(), todo = Object.keys(P.migs || {}).filter(function (k) { return !done[k]; }).sort();
+    if (!todo.length || migBusy || !window.WSModo || !window.WSModo.raw) return;
+    migBusy = true;
+    for (var k of todo) {
+      var mg = P.migs[k];
+      for (var id of mg.apps) if (MIG[id]) { try { await migLocal(id, mg.from, mg.to, mg.move, true); } catch (e) { console.warn('migração', id, e); } }
+      done[k] = 1; lsSet('workspace-migs-done', done);
+    }
+    migBusy = false;
+  }
+  function migRender() {
+    var box = $('mig-apps'); box.textContent = '';
+    Object.keys(MIG).forEach(function (id) {
+      var a = byId(id), b = el('button', { class: 'chip', type: 'button', 'aria-pressed': 'true', 'data-id': id, text: a ? a.title : id, on: { click: function () { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); } } });
+      box.appendChild(b);
+    });
+  }
+  $('mig-go').addEventListener('click', function () {
+    var from = $('mig-from').value, to = $('mig-to').value, move = $('mig-how').value === 'move';
+    var ids = Array.prototype.filter.call(document.querySelectorAll('#mig-apps .chip'), function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(function (b) { return b.dataset.id; });
+    if (from === to) { $('mig-msg').textContent = 'Escolha modos diferentes em “De” e “Para”.'; return; }
+    if (!ids.length) { $('mig-msg').textContent = 'Escolha ao menos um app.'; return; }
+    var txt = (move ? 'Mover' : 'Copiar') + ' os dados de ' + ids.length + ' app(s) do modo ' + MLABEL[from] + ' para o ' + MLABEL[to] + '?\n\nO que já estiver no ' + MLABEL[to] + ' vira cópia de segurança no Drive e é substituído. Os apps abertos serão fechados.';
+    if (!confirm(txt)) return;
+    migRun(from, to, move, ids);
+  });
+  migRender();
+  migPending();
+
   /* ---------- modos ---------- */
   (function () {
     var M = window.WSModo || { mode: 'pessoal', label: 'Pessoal', set: function () {} };
@@ -1140,7 +1316,7 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
   render(); show(); gRender(); renderLinks(); renderBridge();
   buildIndex(false).then(function () { renderLinks(); renderItems(); });
   if (apps.length) route();
-  loadApps(false).then(function () { if (!loaded) { loaded = true; render(); } });
+  loadApps(false).then(function () { if (!loaded) { loaded = true; render(); } migRender(); });
   /* entrega a conexão também ao trocar de modo: cada modo guarda os ajustes dos apps separados */
   detectClient().then(function () { adoptToken(); distribute(); driveSync(); });
   setInterval(tick, 60000);
