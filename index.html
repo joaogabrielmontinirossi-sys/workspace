@@ -45,6 +45,18 @@ a { color: var(--cyan); }
 }
 .home-btn { display: flex; align-items: center; gap: 9px; flex: none; background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 4px 10px 4px 4px; cursor: pointer; font: 900 1.05rem/1 var(--display); letter-spacing: .06em; text-transform: uppercase; }
 .home-btn:hover, .home-btn[aria-current="page"] { border-color: var(--line); background: var(--surface); }
+/* Modos: Pessoal, Trabalho e Estudo (mesmos apps, dados separados; veja modo.js) */
+.mode-seg { display: inline-flex; flex: none; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 3px; }
+.mode-seg button { background: transparent; border: 0; border-radius: 8px; padding: 6px 11px; font: 600 .82rem var(--body); color: var(--muted); cursor: pointer; }
+.mode-seg button:hover { color: var(--fg); background: var(--surface-2); }
+.mode-seg button[aria-pressed="true"] { color: var(--bg); background: var(--mc); }
+html[data-ws-modo="pessoal"] { --mc: var(--ok); }
+html[data-ws-modo="trabalho"] { --mc: var(--cyan); }
+html[data-ws-modo="estudo"] { --mc: var(--violet); }
+html[data-ws-modo] .bar { box-shadow: inset 0 -2px 0 var(--mc); }
+.mode-note { color: var(--muted); font-size: .85rem; margin: 0; }
+.mode-note b { color: var(--mc); }
+@media (max-width: 640px) { .mode-seg button { padding: 6px 8px; } }
 .home-btn img, .home-btn .logo-fb { width: 34px; height: 34px; border-radius: 8px; flex: none; }
 .logo-fb { display: grid; place-items: center; border: 2px solid var(--cyan); color: var(--red); font: 900 1rem var(--display); }
 .tabs { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -181,6 +193,11 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
 
 <header class="bar">
   <button class="home-btn" id="home-btn" type="button" title="Início do Workspace" aria-current="page"><img id="logo-s" alt="" referrerpolicy="no-referrer" src="https://yt3.googleusercontent.com/T5Iog53Guqaw0nTwFPRWEFvAeuItRqsu0xrKGoDDZt2egsWibt45BxZ3WY2xKrPK8djLBHmfiA=s88-c-k-c0x00ffffff-no-rj"><span>Workspace</span></button>
+  <div class="mode-seg" id="mode-seg" role="group" aria-label="Modo">
+    <button type="button" data-m="pessoal" title="Modo Pessoal: os dados de sempre">Pessoal</button>
+    <button type="button" data-m="trabalho" title="Modo Trabalho: os mesmos apps, com dados só do trabalho">Trabalho</button>
+    <button type="button" data-m="estudo" title="Modo Estudo: os mesmos apps, com dados só dos estudos">Estudo</button>
+  </div>
   <div class="tabs" id="tabs" role="tablist" aria-label="Apps abertos"></div>
   <div class="bar-act" id="bar-act" hidden>
     <button class="icon-btn" id="reload" type="button" title="Recarregar este app" aria-label="Recarregar este app"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.2"/><path d="M20 4v7h-7"/></svg></button>
@@ -196,6 +213,8 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
     <img class="hero-logo" id="logo-l" alt="Logo do canal Pepsi Doidão" referrerpolicy="no-referrer" src="https://yt3.googleusercontent.com/T5Iog53Guqaw0nTwFPRWEFvAeuItRqsu0xrKGoDDZt2egsWibt45BxZ3WY2xKrPK8djLBHmfiA=s240-c-k-c0x00ffffff-no-rj">
     <h1 class="brand"><span class="a">Pepsi</span> <span class="b">Doidão</span><small>WORKSPACE</small></h1>
   </div>
+
+  <p class="mode-note" id="mode-note"></p>
 
   <details class="sync" id="sync">
     <summary><span class="dot" id="g-dot" data-s="off"></span><span class="sync-title" id="g-title">Conta Google não conectada</span><span class="sync-more">Sincronização</span></summary>
@@ -268,6 +287,7 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
 
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-title"><div class="sheet-in" id="sheet-in"></div></dialog>
 
+<script src="modo.js"></script>
 <script>
 (function () {
   'use strict';
@@ -284,6 +304,8 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
     // Desligado por padrão: quem não ligar no Workspace continua exatamente como antes (só a área privada, mesma permissão).
     const isOn = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
     const scopes = () => isOn() ? ['drive.appdata', 'drive.file', 'drive.readonly'].map(s => 'https://www.googleapis.com/auth/' + s).join(' ') : BASE;
+    // cada modo do Workspace (Pessoal, Trabalho, Estudo) tem os seus arquivos; veja modo.js
+    const fname = n => (typeof window !== 'undefined' && window.WSModo) ? window.WSModo.fileName(n) : n;
     const noScope = e => /insufficient.*scope|insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test((e && e.message) || '');
     const lock = (name, fn) => (typeof navigator !== 'undefined' && navigator.locks && navigator.locks.request) ? navigator.locks.request(name, fn) : fn();
     async function list(gfetch, q, order) {
@@ -296,6 +318,7 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
       return (j.files && j.files[0] && j.files[0].id) || null;
     }
     async function create(gfetch, name, parent, body, type) {
+      name = fname(name);
       const meta = { name, parents: [parent] };
       if (parent !== 'appDataFolder') meta.appProperties = { pdw: name };
       const form = new FormData();
@@ -315,6 +338,7 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
     /* Onde está <name>. Devolve { id, parent, where }: id null = ainda não existe (crie com PDW.create em parent).
        where 'private' = conexão antiga, sem a permissão nova: segue na área privada. */
     async function locate(gfetch, name) {
+      name = fname(name);
       if (!isOn()) return { id: await privateId(gfetch, name), parent: 'appDataFolder', where: 'private' };
       let dir;
       try { dir = await folder(gfetch); }
@@ -335,7 +359,7 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
        Sem a permissão de leitura ampla, a busca volta vazia e nada acontece. */
     async function inbox(gfetch, app, dir) {
       if (!isOn() || !dir || dir === 'appDataFolder') return null;
-      const name = app + '-claude.json', key = 'pdw-inbox-' + name;
+      const name = fname(app + '-claude.json'), key = 'pdw-inbox-' + name;
       try {
         const f = (await list(gfetch, "name='" + name + "' and '" + dir + "' in parents and trashed=false", 'modifiedTime desc'))[0];
         if (!f) return null;
@@ -463,12 +487,12 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
   function syncLine(a) {
     var s, t;
     if (GSYNC[a.id]) {
-      var f = G.drive[GSYNC[a.id].file], gs = GSYNC[a.id].gset && lsGet(GSYNC[a.id].gset);
+      var f = G.drive[(window.WSModo ? WSModo.fileName(GSYNC[a.id].file) : GSYNC[a.id].file)], gs = GSYNC[a.id].gset && lsGet(GSYNC[a.id].gset);
       if (gs && gs.off) { s = ''; t = 'Sincronização desligada dentro do app'; }
       else if (gOn()) { s = 'ok'; t = f ? 'No Drive: gravado ' + when(f) : 'Conectado; sincroniza ao abrir'; }
       else { s = 'off'; t = 'Aguardando a conta Google'; }
     } else if (OWN_GOOGLE[a.id]) {
-      var f2 = G.drive[OWN_GOOGLE[a.id].file];
+      var f2 = G.drive[(window.WSModo ? WSModo.fileName(OWN_GOOGLE[a.id].file) : OWN_GOOGLE[a.id].file)];
       s = f2 ? 'ok' : ''; t = f2 ? 'No Drive: gravado ' + when(f2) : 'Conecta dentro do app (Drive e Agenda)';
     } else return null;
     return el('div', { class: 'card-sync' }, [el('span', { class: 'dot', 'data-s': s }), el('span', { text: t })]);
@@ -1095,11 +1119,30 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
   });
 
   /* ---------- partida ---------- */
+  /* ---------- modos ---------- */
+  (function () {
+    var M = window.WSModo || { mode: 'pessoal', label: 'Pessoal', set: function () {} };
+    var desc = { pessoal: 'os dados de sempre', trabalho: 'tarefas, notas e cartões só do trabalho', estudo: 'tarefas, notas e cartões só dos estudos' };
+    Array.prototype.forEach.call(document.querySelectorAll('#mode-seg button'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.m === M.mode));
+      b.addEventListener('click', function () {
+        if (b.dataset.m === M.mode) return goHome(true);
+        M.set(b.dataset.m);
+        location.replace(location.pathname + location.search); // recarrega já no modo novo (os apps abertos também)
+      });
+    });
+    $('mode-note').innerHTML = '';
+    $('mode-note').appendChild(document.createTextNode('Modo '));
+    $('mode-note').appendChild(el('b', { text: M.label }));
+    $('mode-note').appendChild(document.createTextNode(': os mesmos apps, com ' + desc[M.mode] + '. Troque no alto da página.'));
+    document.title = (M.mode === 'pessoal' ? '' : M.label + ' · ') + document.title;
+  })();
   render(); show(); gRender(); renderLinks(); renderBridge();
   buildIndex(false).then(function () { renderLinks(); renderItems(); });
   if (apps.length) route();
   loadApps(false).then(function () { if (!loaded) { loaded = true; render(); } });
-  detectClient().then(function () { if (adoptToken()) distribute(); driveSync(); });
+  /* entrega a conexão também ao trocar de modo: cada modo guarda os ajustes dos apps separados */
+  detectClient().then(function () { adoptToken(); distribute(); driveSync(); });
   setInterval(tick, 60000);
   addEventListener('focus', tick);
   addEventListener('online', tick);
