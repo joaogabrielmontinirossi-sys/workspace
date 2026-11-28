@@ -28,7 +28,7 @@ await shot(BASE + 'workspace/', 'workspace-celular.png', { width: 390, height: 8
 await shot(BASE + 'workspace/', 'workspace-trabalho.png', { before: async (p) => { await p.evaluate(() => localStorage.setItem('ws-modo', 'trabalho')); await p.reload({ waitUntil: 'networkidle' }); await ws(p); } });
 // Seo: versão web do plugin
 // com o exemplo carregado, para mostrar a análise
-const exemplo = async (p) => { const b = p.getByText('Carregar exemplo', { exact: false }).first(); if (await b.count()) { await b.click(); await p.waitForTimeout(800); } };
+const exemplo = async (p) => { const b = p.getByText('Carregar exemplo', { exact: false }).first(); if (await b.count()) { await b.click(); await p.waitForTimeout(800); await p.evaluate(() => scrollTo(0, 0)); } };
 await shot(BASE + 'Seo/', 'seo.png', { before: exemplo });
 await shot(BASE + 'Seo/', 'seo-celular.png', { width: 390, height: 844, mobile: true, before: exemplo });
 
