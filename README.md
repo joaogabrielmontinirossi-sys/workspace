@@ -21,6 +21,14 @@ Todos os meus apps num lugar só: https://joaogabrielmontinirossi-sys.github.io/
 
 É um único arquivo, `index.html`, sem etapa de build.
 
+## Programa para Windows
+
+Baixe o **Workspace.exe** em [Releases](https://github.com/joaogabrielmontinirossi-sys/workspace/releases/latest) e abra com dois cliques. Não precisa instalar. Se o Windows mostrar o aviso do SmartScreen, clique em *Mais informações › Executar assim mesmo*.
+
+Ele abre o Workspace numa janela própria do Edge (ou do Chrome), sem barra de endereço e com a logo como ícone. A janela tem os seus próprios dados, separados do navegador: na primeira vez, conecte a conta Google em **Sincronização** para trazer tudo. Depois da primeira abertura, funciona sem internet. Para abrir direto num app: `Workspace.exe #kanban`.
+
+O `.exe` é compilado sozinho no GitHub Actions ([windows.yml](.github/workflows/windows.yml)) a cada mudança em `desktop/`. Para compilar no seu Windows: `powershell -ExecutionPolicy Bypass -File .\build.ps1` (gera `dist\Workspace.exe`).
+
 ## Como pegar o ID do cliente OAuth do Google
 
 Para sincronizar pela conta Google, o Google exige um **ID do cliente OAuth**. É de graça, você cria uma vez só, e o mesmo ID serve para o Workspace e para todos os apps.

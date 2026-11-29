@@ -1,0 +1,35 @@
+# Compila o Workspace.exe numa máquina Windows e publica em Releases a cada mudança no programa.
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/Workspace.cs', 'build.ps1', 'docs/logo.jpg', '.github/workflows/windows.yml']
+  pull_request:
+    paths: ['desktop/Workspace.cs', 'build.ps1', 'docs/logo.jpg', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        shell: powershell
+        run: ./build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Workspace
+          path: dist/
+      - name: Publicar em Releases
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v1.0.${{ github.run_number }}"
+          gh release create "$tag" dist/Workspace.exe --target "${{ github.sha }}" --title "Pepsi Doidão Workspace $tag" \
+            --notes "Baixe o **Workspace.exe** abaixo e abra com dois cliques. Não precisa instalar. Se o Windows mostrar o aviso do SmartScreen, clique em *Mais informações › Executar assim mesmo*. Na primeira vez, conecte a conta Google em *Sincronização* para trazer seus dados."
