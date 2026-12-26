@@ -461,7 +461,7 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
     return { favs: p.favs && typeof p.favs === 'object' ? p.favs : {}, opens: p.opens && typeof p.opens === 'object' ? p.opens : {}, links: p.links && typeof p.links === 'object' ? p.links : {}, bridges: p.bridges && typeof p.bridges === 'object' ? p.bridges : {}, bridgeAll: p.bridgeAll && typeof p.bridgeAll === 'object' ? p.bridgeAll : { on: false, mod: 0 }, gClient: typeof p.gClient === 'string' ? p.gClient : '', gWas: !!p.gWas, migs: p.migs && typeof p.migs === 'object' ? p.migs : {} };
   })();
   var cache = lsGet('workspace-apps') || {};
-  var apps = Array.isArray(cache.apps) ? cache.apps : [], listAt = cache.at || 0, loaded = apps.length > 0, listErr = '';
+  var apps = Array.isArray(cache.apps) && cache.apps.length ? withLocal(cache.apps) : [], listAt = cache.at || 0, loaded = apps.length > 0, listErr = '';
   var ui = { q: '', cat: lsGet('workspace-cat') || '', sort: lsGet('workspace-sort') || 'recent' };
   var G = { token: '', exp: 0, last: 0, error: '', busy: false, file: null, drive: {} };
   var open = [], frames = {}, active = null;
@@ -469,6 +469,14 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
   function savePrefs() { lsSet('workspace-v1', P); syncSoon(); }
   function isFav(id) { return !!(P.favs[id] && P.favs[id].on); }
   function byId(id) { for (var i = 0; i < apps.length; i++) if (apps[i].id === id) return apps[i]; return null; }
+
+  /* Apps que moram numa pasta deste repositório: o GitHub não os lista. Se um dia ganharem repositório próprio com o mesmo nome, vale o repositório. */
+  function withLocal(list) {
+    var base = 'https://' + USER + '.github.io/' + SELF + '/', code = 'https://github.com/' + USER + '/' + SELF + '/tree/main/';
+    return list.concat([
+      { id: 'postits', title: 'Mural de post-its', desc: 'Post-its em quadros, com cores que têm significado, prazos e busca.', url: base + 'postits/', repo: code + 'postits', pushedAt: '2026-12-26T20:55:55Z', cat: 'Notas e leitura', sigla: 'Pi', hue: 95 }
+    ].filter(function (a) { return !list.some(function (x) { return x.id === a.id; }); }));
+  }
 
   /* ---------- lista de apps, direto do GitHub ---------- */
   function fromRepo(r) {
@@ -488,7 +496,7 @@ footer button { background: transparent; border: 0; padding: 0; color: var(--cya
       var r = await fetch('https://api.github.com/users/' + USER + '/repos?per_page=100&sort=pushed&type=owner', { headers: { Accept: 'application/vnd.github+json' } });
       if (!r.ok) throw new Error(r.status === 403 ? 'O GitHub limitou as consultas por agora' : 'O GitHub respondeu ' + r.status);
       var list = (await r.json()).filter(function (x) { return x.has_pages && !x.fork && !x.archived && x.name !== SELF && x.name.toLowerCase() !== (USER + '.github.io').toLowerCase(); }).map(fromRepo);
-      apps = list; listAt = Date.now(); listErr = ''; lsSet('workspace-apps', { at: listAt, apps: apps });
+      apps = withLocal(list); listAt = Date.now(); listErr = ''; lsSet('workspace-apps', { at: listAt, apps: apps });
     } catch (e) { listErr = e.message || 'Sem acesso ao GitHub'; }
     loaded = true; listStatus(); render(); route();
   }
